@@ -1,5 +1,5 @@
 // Subir el número de CACHE con cada cambio en esta carpeta.
-const CACHE = 'mi2027-v2';
+const CACHE = 'mi2027-v3';
 const SHELL = ['./', 'manifest.webmanifest', 'icono-180.png', 'icono-192.png', 'icono-512.png'];
 self.addEventListener('install', e => e.waitUntil(caches.open(CACHE).then(c => c.addAll(SHELL)).then(() => self.skipWaiting())));
 self.addEventListener('activate', e => e.waitUntil(caches.keys().then(k => Promise.all(k.filter(x => x.startsWith('mi2027-') && x !== CACHE).map(x => caches.delete(x)))).then(() => self.clients.claim())));
