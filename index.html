@@ -298,7 +298,7 @@ async function agenda(k,data){const i=by(k);if(!con){toast(MSG.sin);return false
  try{await escribir('plan',{k,datos:{...plan[k],idea:i?.idea||data.idea}});return true}
  catch(e){old?plan[k]=old:delete plan[k];build();render();toast('No se guardó. '+msg(e));return false}}
 async function hecha(it,v,quiet){
- if(!con)return toast(MSG.sin);if(it.fijo)return toast('Ya está en la hoja Realizado. Para volverla a pendiente, movela en la planilla.');if(it.enCola)return toast('Todavía no se subió. Probá cuando haya conexión.');
+ if(!con)return toast(MSG.sin);if(it.enCola)return toast('Todavía no se subió. Probá cuando haya conexión.');
  over[it.k]=v;build();render();if(!quiet)toast(v?'Hecha. Una menos.':'Volvió a pendientes','Deshacer',()=>hecha(by(it.k)||it,!v,true));
  try{await escribir('hecha',{idea:it.idea,fecha:it.raw[3],v,dia:dmy(today())})}
  catch(e){delete over[it.k];build();render();toast('No se pudo marcar. '+msg(e))}}
@@ -436,7 +436,7 @@ function campos(){const f=cur?.fijo;$('d-campos').innerHTML=(f?'':`<div class="g
 function abrir(k,pre){const i=cur=k?by(k):null;if(k&&!i)return;manual=false;ed=i?{tema:i.tema,pri:i.pri,resp:i.resp,day:i.day,hour:i.hour}:{tema:'Personal',pri:'',resp:'',day:'',hour:null,...pre};
  $('dt').textContent=i?'Idea':'Nueva idea';$('d-idea').value=i?i.idea:'';$('d-idea').disabled=!!i?.fijo;$('d-ok').textContent=i?'Guardar':'Sumar';
  $('d-info').hidden=!i;if(i)$('d-info').textContent=`Anotada ${i.date?'el '+fmt(i.date,{day:'numeric',month:'long'}):'sin fecha'}${i.quien?' por '+i.quien:''}${i.chat?', '+i.chat:''}${i.foto?'. Tiene foto en el chat':''}.`;
- $('d-done').textContent=i?.done?'Volver a pendiente':'Marcar hecha';$('d-done').hidden=!i||i.fijo;campos();$('dlg').showModal();if(!i)$('d-idea').focus()}
+ $('d-done').textContent=i?.done?'Volver a pendiente':'Marcar hecha';$('d-done').hidden=!i;campos();$('dlg').showModal();if(!i)$('d-idea').focus()}
 $('d-idea').oninput=()=>{if(!cur&&!manual){const t=clasifica($('d-idea').value);if(t!==ed.tema){ed.tema=t;campos()}}};
 $('d-campos').addEventListener('change',e=>{if(e.target.id==='d-day'){ed.day=e.target.value;if(!ed.day)ed.hour=null;campos()}});
 $('dx').onclick=()=>$('dlg').close();$('shx').onclick=()=>$('sh').close();$('shq').oninput=shR;$('mas').onclick=()=>abrir();$('filt').onclick=filtros;
