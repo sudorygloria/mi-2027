@@ -244,6 +244,11 @@ dialog{max-height:88vh;overflow-y:auto}dialog input[type=date]{width:auto;min-wi
 const PRI={alta:'Alta',media:'Media',baja:'Baja'},PN={alta:0,media:1,'':2,baja:3};
 /* lo que queda en este dispositivo: la conexión, la última copia y las ideas que esperan señal */
 const ls={get(k){try{return JSON.parse(localStorage.getItem('mi2027-'+k))}catch{return null}},set(k,v){try{v==null?localStorage.removeItem('mi2027-'+k):localStorage.setItem('mi2027-'+k,JSON.stringify(v));return true}catch{return false}}};
+// Copia de respaldo de la conexión: si el celular borra la principal, se recupera sola. No sale del dispositivo.
+const copia={async usar(f){try{return await f(await caches.open('conexion-mi2027'))}catch{return null}},
+ get(){return this.usar(async k=>{const r=await k.match('conexion-guardada');return r?r.json():null})},
+ set(c){return this.usar(k=>c?k.put('conexion-guardada',new Response(JSON.stringify(c))):k.delete('conexion-guardada'))}};
+const cuidar=()=>{copia.set(con);try{navigator.storage?.persist?.().catch(()=>{})}catch{}};
 // Enlace de la planilla: trae la conexión después del # y se borra de la barra apenas se lee.
 const ENL=/conectar=([\w-]{20,})\.([\w-]{20,})/,leeEnl=s=>{const m=ENL.exec(s);return m&&{url:'https://script.google.com/macros/s/'+m[1]+'/exec',clave:m[2]}},pase=leeEnl(location.hash);
 if(pase)history.replaceState(null,'',location.pathname);
@@ -319,11 +324,11 @@ async function subir(){if(subiendo||!con||!cola.length)return;subiendo=true;
 function conectar(){$('c-url').value=con?.url||'';$('c-clave').value='';$('c-err').textContent='';$('c-off').hidden=!con;$('cn').showModal()}
 $('cf').onsubmit=async e=>{e.preventDefault();const c={url:$('c-url').value.trim(),clave:$('c-clave').value.trim()},b=$('c-ok');if(b.disabled)return;
  if(!/^https:\/\/script\.google\.com\/(a\/[^/]+\/)?macros\/s\/[\w-]+\/exec$/.test(c.url)){$('c-err').textContent='La dirección tiene que empezar con https://script.google.com/macros/s/ y terminar en /exec';return}
- b.disabled=true;$('c-err').textContent='Conectando…';try{const j=await pedir('todo',{},c);con=c;const g=ls.set('con',c);$('cn').close();tomar(j);status('');toast(g?'Conectada':'Conectada, pero este dispositivo no la va a recordar');subir()}catch(x){$('c-err').textContent=x?.code==='red'&&navigator.onLine?'No pude llegar a la planilla. Revisá la dirección y que en Apps Script el acceso sea «Cualquier persona».':msg(x)}b.disabled=false};
+ b.disabled=true;$('c-err').textContent='Conectando…';try{const j=await pedir('todo',{},c);con=c;const g=ls.set('con',c);cuidar();$('cn').close();tomar(j);status('');toast(g?'Conectada':'Conectada, pero este dispositivo no la va a recordar');subir()}catch(x){$('c-err').textContent=x?.code==='red'&&navigator.onLine?'No pude llegar a la planilla. Revisá la dirección y que en Apps Script el acceso sea «Cualquier persona».':msg(x)}b.disabled=false};
 $('c-url').oninput=e=>{const m=leeEnl(e.target.value);if(m){e.target.value=m.url;$('c-clave').value=m.clave}};
 $('cxx').onclick=()=>$('cn').close();
-$('c-off').onclick=()=>{if(cola.length){$('c-err').textContent='Hay ideas sin subir. Esperá a tener conexión antes de desconectar.';return}for(const k of['con','datos','cola','borrador'])ls.set(k,null);location.reload()};
-function start(){const d=ls.get('datos');if(con&&d)tomar(d,d.storedAt);status(con?'':MSG.sin);if(pase||!con){conectar();if(pase){$('c-url').value=pase.url;$('c-clave').value=pase.clave;if(!con||con.url===pase.url)$('cf').requestSubmit()}}else subir().then(leer);
+$('c-off').onclick=async()=>{if(cola.length){$('c-err').textContent='Hay ideas sin subir. Esperá a tener conexión antes de desconectar.';return}for(const k of['con','datos','cola','borrador'])ls.set(k,null);await copia.set(null);location.reload()};
+async function start(){if(con)cuidar();else{const c=await copia.get();if(c?.url&&c?.clave){con=c;ls.set('con',c);cuidar()}}const d=ls.get('datos');if(con&&d)tomar(d,d.storedAt);status(con?'':MSG.sin);if(pase||!con){conectar();if(pase){$('c-url').value=pase.url;$('c-clave').value=pase.clave;if(!con||con.url===pase.url)$('cf').requestSubmit()}}else subir().then(leer);
  addEventListener('hashchange',()=>{if(ENL.test(location.hash))location.reload()});
  addEventListener('online',()=>subir().then(leer));addEventListener('offline',()=>status(MSG.red));
  document.addEventListener('visibilitychange',()=>{if(!document.hidden&&Date.now()-storedAt>30000)subir().then(leer)});setInterval(()=>{if(!document.hidden)subir().then(leer)},180000)}
